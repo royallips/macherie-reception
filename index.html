@@ -1140,13 +1140,26 @@ function renderViewerPhoto(c,idx){
     sw.innerHTML=urls.map((u,i)=>avail[i]
       ?`<button class="${idx===i?'active':''}" onclick="event.stopPropagation();switchViewerPhoto(${i})">${'①②③'[i]}</button>`:'').join('');
     sw.style.display='flex';
+    placeViewerSwitch();
   };
   urls.slice(1).forEach((u,k)=>{ if(u) probePhoto(u,ok=>{ avail[k+1]=ok; draw(); }); });
   const media=url?`<img src="${esc(url)}" alt="" ${onerr}>`
     :`<div class="vph" style="background:${tint(c.name)}"><div class="big">${esc(c.name[0]||'')}</div></div>`;
   const showName=false;   // 拡大表示では名前を出さない（写真に名前が入っているため）
   body.innerHTML=media+(showName?`<div class="vname">${esc(c.name)}</div>`:'');
+  const im=body.querySelector('img');
+  if(im){ if(im.complete) placeViewerSwitch(); else im.addEventListener('load',placeViewerSwitch); }
 }
+// ①②は画面の右下ではなく、表示されている写真の右下に重ねる（タブレットの画面比率で見切れないように）
+function placeViewerSwitch(){
+  const sw=document.getElementById('vSwitch'), im=document.querySelector('#viewerBody img');
+  if(!im||!im.naturalWidth){ sw.style.right=''; sw.style.bottom=''; return; }
+  const W=im.clientWidth, H=im.clientHeight;
+  const k=Math.min(W/im.naturalWidth,H/im.naturalHeight);
+  sw.style.right=((W-im.naturalWidth*k)/2+10)+'px';
+  sw.style.bottom=((H-im.naturalHeight*k)/2+10)+'px';
+}
+window.addEventListener('resize',placeViewerSwitch);
 function switchViewerPhoto(idx){
   const c=find(viewerCastId); if(!c)return;
   renderViewerPhoto(c,idx);
